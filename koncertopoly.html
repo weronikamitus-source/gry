@@ -57,6 +57,25 @@
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   td { padding: 3px 6px; border-bottom: 1px solid #ddd; text-align: left; }
   td + td { text-align: right; font-weight: 700; }
+  #talia { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.9); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .stol { position: relative; width: 220px; height: 440px; }
+  .stosik, .ciagnieta { position: absolute; left: 0; bottom: 0; width: 220px; height: 310px; }
+  .stosik { bottom: 0; transform: scale(.82); transform-origin: bottom; }
+  .stosik .strona:nth-child(1) { transform: translate(10px, 10px); }
+  .stosik .strona:nth-child(2) { transform: translate(5px, 5px); }
+  .ciagnieta { animation: wysun 1s ease-in-out both; perspective: 1000px; }
+  .obrot { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; animation: przewroc .9s 1.3s ease-in-out both; }
+  .strona { position: absolute; inset: 0; border-radius: 18px; padding: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.6); }
+  .tyl { background: #e9a23b; border: 6px solid #fff; color: #fff; }
+  .tyl div { border: 2px solid #fff; border-radius: 12px; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 700 28px Didot, Georgia, serif; letter-spacing: .08em; }
+  .tyl span { font-size: 50px; margin-top: 10px; }
+  .przod { background: #fbf7ee; color: #161616; border: 6px solid #e9a23b; transform: rotateY(180deg); }
+  .przod span { font-size: 70px; }
+  .przod p { font-size: 19px; margin: 4px; }
+  .dalej { margin-top: 24px; min-width: 140px; animation: pojaw .3s 2.3s both; }
+  @keyframes wysun { from { transform: translateY(0) scale(.82); } to { transform: translateY(-110px) scale(1); } }
+  @keyframes przewroc { to { transform: rotateY(180deg); } }
+  @keyframes pojaw { from { opacity: 0; visibility: hidden; } }
 </style>
 </head>
 <body>
@@ -64,6 +83,7 @@
 <h1>KONCERTOPOLY</h1>
 <div id="ekran"></div>
 <div id="okno" class="ukryty"></div>
+<div id="talia" class="ukryty"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -256,7 +276,7 @@ function oplata(i) {
 function ciagnij() {
   const w = stan.tura, g = stan.gracze[w];
   const [tytul, tresc, rodzaj, x] = KARTY[Math.floor(Math.random() * KARTY.length)];
-  stan.karta = { tytul, tresc };
+  stan.karta = { tytul, tresc, nr: Date.now() };
   if (rodzaj === "kasa") x > 0 ? g.kasa += x : placi(w, -x);
   if (rodzaj === "bs") g.bs++;
   if (rodzaj === "vip") g.vip++;
@@ -414,6 +434,22 @@ function kartaPola(akcje) {
     ${stan.karta ? `<div class="dogry przygoda"><div class="wstega">${stan.karta.tytul}</div><span class="ikona">${/Płacisz|Cofasz|więzienia|Oddajesz/.test(stan.karta.tresc) ? "😬" : "🤩"}</span><p>${stan.karta.tresc}</p><div class="stopka">(Nie) bystre przygody</div></div>` : ""}
     <button class="btn" onclick="pokaz(${i})">${mozliwosc(i) ? "Rozbuduj" : "Powiększ kartę"}</button></div>`;
 }
+// karta ze stosu: wysuwa się tyłem, potem obraca się na przód
+let widzianaKarta = null;
+function losowanie() {
+  const k = stan.karta;
+  if (!k || k.nr === widzianaKarta) return;
+  widzianaKarta = k.nr;
+  const zla = /Płacisz|Cofasz|więzienia|Oddajesz/.test(k.tresc);
+  const tyl = `<div class="strona tyl"><div><b>(NIE)</b><b>BYSTRE</b><b>PRZYGODY</b><span>❓</span></div></div>`;
+  el("talia").innerHTML = `<div class="stol">
+      <div class="stosik">${tyl}${tyl}${tyl}</div>
+      <div class="ciagnieta"><div class="obrot">${tyl}
+        <div class="strona przod"><small>(NIE) BYSTRE PRZYGODY</small><span>${zla ? "😬" : "🤩"}</span><h2>${k.tytul}</h2><p>${k.tresc}</p></div>
+      </div></div></div>
+    <button class="btn glowny dalej" onclick="el('talia').classList.add('ukryty')">OK</button>`;
+  el("talia").classList.remove("ukryty");
+}
 function rysuj() {
   if (!stan) return lobby();
   if (stan.gracze.length < 2) {
@@ -451,6 +487,7 @@ function rysuj() {
     <div class="stosy">${stosy || "Jeszcze brak kart."}</div>
     <p><button class="btn" onclick="zakoncz()">Opuść grę</button></p>`;
   if (animuje) skacz(ruch);
+  else losowanie();
 }
 function pokaz(i) {
   const p = POLA[i], s = stan.pola[i];
