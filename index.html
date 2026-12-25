@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<title>Zgadnij kto to</title>
+<style>
+  * { box-sizing: border-box; }
+  :root { --zloto: #c9a45c; }
+  body { margin: 0; min-height: 100vh; text-align: center; background: #000; color: #f4efe4;
+    font-family: -apple-system, "Segoe UI", sans-serif; }
+  h1, h2, .gra { font-family: Didot, "Bodoni 72", Georgia, serif; font-weight: 400; letter-spacing: .08em; }
+  button { font: inherit; cursor: pointer; color: inherit; -webkit-tap-highlight-color: transparent; }
+  .ukryty { display: none !important; }
+
+  .przycisk { background: transparent; color: var(--zloto); border: 1px solid var(--zloto); border-radius: 40px;
+    padding: 11px 24px; margin: 6px; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; transition: .25s; }
+  .przycisk:hover, .przycisk:active { background: var(--zloto); color: #000; }
+
+  #menu { padding: 80px 16px; }
+  #menu h1 { font-size: 34px; margin-bottom: 40px; }
+  .gra { width: 250px; padding: 48px 16px; font-size: 26px; color: var(--zloto); border: 1px solid var(--zloto);
+    border-radius: 20px; background: linear-gradient(160deg, #1b1b1d, #070707); box-shadow: 0 20px 50px rgba(201,164,92,.15); }
+
+  #gra { padding: 72px 10px 24px; }
+  #resetuj { position: fixed; top: 8px; right: 8px; z-index: 1; background: #000; }
+  #resetuj:hover { background: var(--zloto); }
+  #plansza { display: grid; grid-template-columns: repeat(auto-fill, minmax(95px, 1fr)); gap: 12px;
+    max-width: 760px; margin: auto; padding: 16px; background: #0d0d0f; border: 1px solid #2c2820; border-radius: 22px; }
+  .karta, .slajd { background: #151517; border: 1px solid #3a3326; border-radius: 12px; padding: 5px;
+    font-size: 13px; letter-spacing: .08em; }
+
+  img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: top; background: #222; border-radius: 7px; margin-bottom: 5px; }
+
+  /* brama magazynu */
+  .okno { display: block; position: relative; overflow: hidden; border-radius: 7px; margin-bottom: 5px; }
+  .okno img { margin: 0; }
+  .brama { position: absolute; inset: 0; transform: translateY(-101%); transition: transform .7s cubic-bezier(.55,0,.8,.45);
+    background: repeating-linear-gradient(to bottom, #8d9096 0, #5b5e64 5px, #3b3d42 10px, #141517 11px, #141517 12px);
+    border-bottom: 7px solid var(--zloto); }
+  .zamknieta .brama { transform: translateY(0); }
+  .zamknieta { color: #666; }
+
+  #moja { width: 130px; margin: 28px auto 0; padding: 8px; border: 1px solid var(--zloto); border-radius: 14px;
+    font-size: 13px; letter-spacing: .1em; color: var(--zloto); }
+
+  #wybor { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; align-items: center;
+    background: rgba(0,0,0,.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); overflow: auto; }
+  #karuzela { display: flex; gap: 14px; width: 100%; max-width: 600px; overflow-x: auto; scroll-snap-type: x mandatory;
+    padding: 16px calc(50% - 80px); }
+  .slajd { flex: 0 0 160px; scroll-snap-align: center; }
+  .slajd.wybrana { border-color: var(--zloto); box-shadow: 0 0 24px rgba(201,164,92,.5); }
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <h1>Wybierz grę</h1>
+  <button class="gra" onclick="start()">Zgadnij kto to?</button>
+</div>
+
+<div id="gra" class="ukryty">
+  <button id="resetuj" class="przycisk" onclick="resetuj()">Resetuj</button>
+  <div id="plansza"></div>
+  <div id="moja"></div>
+</div>
+
+<div id="wybor" class="ukryty">
+  <h2>Kim jesteś?</h2>
+  <div id="karuzela"></div>
+  <div>
+    <button class="przycisk" onclick="przewin(-1)" aria-label="Poprzednia">◀</button>
+    <button class="przycisk" onclick="przewin(1)" aria-label="Następna">▶</button>
+  </div>
+  <p>Dotknij zdjęcia, aby wybrać postać, albo:</p>
+  <button class="przycisk" onclick="losuj()">🎲 Losuj</button>
+</div>
+
+<script>
+  // TU DODAJESZ POSTACIE: ["Imię", "plik w folderze FOLDER"]
+  const postacie = [
+    ["Artur Rojek", "Artur Rojek.jpg"],
+    ["Daria Zawiałow", "Daria Zawiałow.jpg"],
+    ["Daria ze Śląska", "Daria ze Śląska.jpg"],
+    ["Dawid Podsiadło", "Dawid Podsiadło.jpg"],
+    ["Ewa Farna", "Ewa Farna.jpeg"],
+    ["Igor Herbut", "Igor Herbut.jpeg"],
+    ["Kaśka Sochacka", "Kaśka Sochacka.jpeg"],
+    ["Kortez", "Kortez.jpeg"],
+    ["Krzysztof Zalewski", "Krzysztof Zalewski.jpg"],
+    ["Maciek Kacperczyk", "Maciek Kacperczyk.jpeg"],
+    ["Mrozu", "Mrozu.jpeg"],
+    ["Natalia Szroeder", "Natalia Szroeder.jpg"],
+    ["Sanah", "Sanah.jpg"],
+    ["Sobel", "Sobel.jpg"],
+    ["Taco Hemingway", "Taco-Hemingway.jpg"],
+    ["Vito Bambino", "Vito Bambino.jpeg"],
+    ["Zalia", "Zalia.jpeg"]
+  ];
+
+  const FOLDER = "zgadnij kto to/";
+
+  const el = id => document.getElementById(id);
+  const tresc = ([imie, plik]) =>
+    `<img src="${encodeURI(FOLDER + plik.normalize("NFC"))}" alt=""
+      onerror="this.onerror=null; this.src='${encodeURI(FOLDER + plik.normalize("NFD"))}'">${imie}`;
+
+  function nowyPrzycisk(rodzic, klasa, postac, akcja) {
+    const b = document.createElement("button");
+    b.className = klasa;
+    b.innerHTML = tresc(postac);
+    b.onclick = () => akcja(b);
+    el(rodzic).appendChild(b);
+  }
+
+  function start() {
+    el("menu").classList.add("ukryty");
+    el("gra").classList.remove("ukryty");
+    el("plansza").innerHTML = "";
+    el("karuzela").innerHTML = "";
+    el("moja").innerHTML = "";
+
+    for (const p of postacie) {
+      nowyPrzycisk("plansza", "karta", p, b => b.classList.toggle("zamknieta"));
+      const zdjecie = el("plansza").lastChild.querySelector("img");
+      const okno = document.createElement("span");
+      okno.className = "okno";
+      zdjecie.replaceWith(okno);
+      okno.append(zdjecie);
+      okno.insertAdjacentHTML("beforeend", '<span class="brama"></span>');
+      nowyPrzycisk("karuzela", "slajd", p, b => {
+        b.classList.add("wybrana");
+        setTimeout(() => wybierz(p), 300);
+      });
+    }
+    el("wybor").classList.remove("ukryty");
+    el("karuzela").scrollLeft = 0;
+  }
+
+  function wybierz(p) {
+    el("moja").innerHTML = "Twoja postać" + tresc(p);
+    el("wybor").classList.add("ukryty");
+  }
+
+  function losuj() {
+    wybierz(postacie[Math.floor(Math.random() * postacie.length)]);
+  }
+
+  function przewin(kierunek) {
+    el("karuzela").scrollBy({ left: kierunek * 174, behavior: "smooth" });
+  }
+
+  function resetuj() {
+    if (confirm("Zacząć grę od nowa?")) start();
+  }
+</script>
+</body>
+</html>
