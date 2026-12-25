@@ -53,6 +53,10 @@
     padding: 16px calc(50% - 80px); }
   .slajd { flex: 0 0 160px; scroll-snap-align: center; }
   .slajd.wybrana { border-color: var(--zloto); box-shadow: 0 0 24px rgba(201,164,92,.5); }
+  .wroc { display: inline-block; color: var(--zloto); margin-bottom: 4px; }
+  .naglowek { color: var(--zloto); font-size: 28px; margin: 8px 0 14px; }
+  #wybor .wroc { position: absolute; top: 14px; left: 14px; }
+  #gra { padding-top: 62px; }
 </style>
 </head>
 <body>
@@ -64,12 +68,15 @@
 </div>
 
 <div id="gra" class="ukryty">
+  <a class="wroc" href="#" onclick="doMenu(); return false">‹ Menu gier</a>
+  <h1 class="naglowek">ZGADNIJ KTO GRA</h1>
   <button id="resetuj" class="przycisk" onclick="resetuj()">Resetuj</button>
   <div id="plansza"></div>
   <div id="moja"></div>
 </div>
 
 <div id="wybor" class="ukryty">
+  <a class="wroc" href="#" onclick="doMenu(); return false">‹ Menu gier</a>
   <h2>Kim jesteś?</h2>
   <div id="karuzela"></div>
   <div>
@@ -155,8 +162,15 @@
     el("karuzela").scrollBy({ left: kierunek * 174, behavior: "smooth" });
   }
 
+  function doMenu() {
+    el("gra").classList.add("ukryty");
+    el("wybor").classList.add("ukryty");
+    el("menu").classList.remove("ukryty");
+  }
+
   function resetuj() {
-    if (confirm("Zacząć grę od nowa?")) start();
+    // otwiera wszystkie zamknięte postacie, Twoja postać zostaje
+    document.querySelectorAll(".zamknieta").forEach(k => k.classList.remove("zamknieta"));
   }
 </script>
 </body>
