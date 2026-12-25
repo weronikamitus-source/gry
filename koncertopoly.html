@@ -255,7 +255,8 @@ function rzuc() {
 function stoi() {
   const w = stan.tura, g = stan.gracze[w], i = g.poz, p = POLA[i];
   dopisz(`Pole: ${p.n}.`);
-  if (p.t === "oplata") { placi(w, p.x); dopisz(`Płacisz ${p.x} $.`); }
+  if (p.t === "przerwa") { g.pauza = true; dopisz(`Więzienie! Tracisz turę, a Gracz ${2 - w} rzuca dwa razy.`); }
+  else if (p.t === "oplata") { placi(w, p.x); dopisz(`Płacisz ${p.x} $.`); }
   else if (p.t === "karta") ciagnij();
   else if (p.t === "art" || p.t === "zloto") {
     const s = stan.pola[i];
@@ -307,10 +308,19 @@ function kup() {
 }
 function koniecTury() {
   if (!mojaTura() || stan.faza === "plac") return;
-  stan.tura = 1 - stan.tura;
+  const teraz = stan.tura, rywal = 1 - teraz;
+  let nastepny = rywal, info = "";
+  // kto siedzi w przerwie technicznej, traci kolejkę
+  while (stan.gracze[nastepny].pauza) {
+    stan.gracze[nastepny].pauza = false;
+    info = `Gracz ${nastepny + 1} ma przerwę techniczną. `;
+    nastepny = 1 - nastepny;
+  }
+  stan.tura = nastepny;
   stan.faza = "rzut";
   stan.karta = null;
-  stan.info = `Tura: Gracz ${stan.tura + 1}`;
+  stan.info = info + (nastepny === teraz ? `Gracz ${teraz + 1} rzuca drugi raz!`
+    : stan.gracze[teraz].pauza ? `Gracz ${nastepny + 1} rzuca teraz dwa razy.` : `Tura: Gracz ${nastepny + 1}`);
   zapisz();
 }
 function pauzuj() {
@@ -418,7 +428,7 @@ function kartaDoGry(i) {
   } else if (p.t === "zloto") dol = `<table>${[1, 2, 3].map(n => wiersz("Złote karty: " + n, OPLATY_ZLOTE[n] + " $")).join("")}</table>`;
   else if (p.t === "oplata") dol = `<p>Płacisz ${p.x} $</p>`;
   else if (p.t === "start") dol = `<p>Premia: ${PREMIA_START} $</p>`;
-  else if (p.t === "przerwa") dol = `<p>Odwiedziny nic nie kosztują. Wysłany tu kartą tracisz turę.</p>`;
+  else if (p.t === "przerwa") dol = `<p>Więzienie: tracisz turę, a druga osoba rzuca dwa razy.</p>`;
   else dol = `<p>Ciągniesz kartę</p>`;
   const rog = p.c ? p.c + " $" : "";
   return `<div class="dogry" style="--kolor:${kolor}">
