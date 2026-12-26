@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Festiwalowy Line-up</title>
+<style>
+  * { box-sizing: border-box; touch-action: manipulation; }
+  body { margin: 0; background: #000; color: #f4efe4; font-family: -apple-system, "Segoe UI", sans-serif; text-align: center; padding: 8px 8px 40px; }
+  h1, h2, h3 { font-family: Didot, "Bodoni 72", Georgia, serif; font-weight: 400; letter-spacing: .06em; margin: 8px 0; }
+  h1 { color: #c9a45c; font-size: 26px; }
+  a { color: #c9a45c; }
+  button, input { font: inherit; }
+  button { cursor: pointer; color: inherit; background: none; border: 0; padding: 0; }
+  button:disabled { opacity: .3; }
+  .btn { border: 1px solid #c9a45c; color: #c9a45c; border-radius: 30px; padding: 11px 20px; margin: 4px; }
+  .btn.glowny, .btn.wybrany { background: #c9a45c; color: #000; font-weight: 700; }
+  input { background: #151517; color: #fff; border: 1px solid #3a3326; border-radius: 12px; padding: 11px; width: 130px; text-align: center; }
+  .panel { border: 1px solid #2c2820; background: #0d0d0f; border-radius: 16px; padding: 10px; max-width: 460px; margin: 10px auto; }
+  #budzet { position: sticky; top: 0; z-index: 2; background: #000; padding: 8px; font-size: 18px; border-bottom: 1px solid #c9a45c; }
+  .sloty { display: flex; gap: 8px; justify-content: center; margin: 8px 0; }
+  .slot { width: 92px; min-height: 130px; border: 1px dashed #6b5d3c; border-radius: 12px; padding: 4px; font-size: 12px; }
+  img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: top; border-radius: 8px; background: #222; display: block; }
+  .dodatek { display: flex; align-items: center; justify-content: space-between; gap: 6px; border-bottom: 1px solid #222; padding: 6px 0; text-align: left; font-size: 14px; }
+  .plusminus { white-space: nowrap; }
+  .plusminus button { width: 34px; height: 34px; border: 1px solid #c9a45c; border-radius: 50%; margin: 0 4px; }
+  #okno { position: fixed; inset: 0; background: rgba(0,0,0,.94); z-index: 9; overflow: auto; padding: 14px 8px; }
+  .lista { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 460px; margin: auto; }
+  .artysta { border: 1px solid #3a3326; border-radius: 12px; padding: 4px; font-size: 12px; }
+  .wyniki { display: flex; gap: 8px; max-width: 460px; margin: auto; }
+  .kolumna { flex: 1; border: 2px solid #3a3326; border-radius: 16px; padding: 8px; font-size: 13px; }
+  .kolumna.wygrana { border-color: #c9a45c; box-shadow: 0 0 24px rgba(201,164,92,.6); }
+  .licznik { font-size: 30px; font-weight: 800; }
+  .scena-anim { font-size: 34px; animation: skok .5s infinite alternate; }
+  @keyframes skok { to { transform: translateY(-8px); } }
+  table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  td { text-align: left; padding: 3px 0; border-bottom: 1px solid #222; } td + td { text-align: right; }
+  .ukryty { display: none !important; }
+</style>
+</head>
+<body>
+<a href="index.html">‹ Menu gier</a>
+<h1>FESTIWALOWY LINE-UP</h1>
+<div id="ekran"></div>
+<div id="okno" class="ukryty"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDE7QVhGal9vwI8ryk6zXgMfgmksUjtSf8",
+  authDomain: "koncertopoly.firebaseapp.com",
+  databaseURL: "https://koncertopoly-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "koncertopoly",
+  storageBucket: "koncertopoly.firebasestorage.app",
+  messagingSenderId: "707493314589",
+  appId: "1:707493314589:web:7ca449594877c0cf5a06f4"
+};
+
+// ===== USTAWIENIA (można zmieniać) =====
+const FOLDER = "zgadnij kto to/";
+const PLIKI = { "Patrick the Pan": "Patrick the pan" };
+const BUDZET = 100000, KOSZT_DUETU = 5000, PREMIA_CEL = 8000;
+const ARTYSCI = ["Artur Rojek", "Daria Zawiałow", "Daria ze Śląska", "Dawid Podsiadło", "Ewa Farna", "Igor Herbut",
+  "Julia Wieniawa", "Kaśka Sochacka", "Kortez", "Krzysztof Zalewski", "Maciek Kacperczyk", "Mrozu",
+  "Natalia Szroeder", "Patrick the Pan", "Sanah", "Sobel", "Taco Hemingway", "Vito Bambino", "Zalia"];
+const KOBIETY = ["Daria Zawiałow", "Daria ze Śląska", "Ewa Farna", "Julia Wieniawa", "Kaśka Sochacka", "Natalia Szroeder", "Sanah", "Zalia"];
+const SCENY = [
+  { n: "Główna scena", e: "🏟️", koszt: 35000, miejsca: 3, pojemnosc: 10000 },
+  { n: "Średnia scena", e: "🎪", koszt: 18000, miejsca: 2, pojemnosc: 5000 },
+  { n: "Mała scena", e: "🎤", koszt: 8000, miejsca: 1, pojemnosc: 2000 }
+];
+// [nazwa, cena, maks. liczba, opis]
+const DODATKI = {
+  wc: ["🚻 Toalety", 2000, 8, "1 zestaw na 1500 osób"],
+  jedzenie: ["🍔 Food truck", 3000, 8, "1 na 2000 osób"],
+  ochrona: ["🦺 Ochrona", 3000, 6, "1 zespół na 3000 osób"],
+  merch: ["👕 Stoisko merchu", 4000, 1, "+4 $ od osoby"],
+  mlyn: ["🎡 Diabelski młyn", 8000, 1, "+10% chętnych"],
+  chill: ["🛋️ Strefa chillu", 4000, 1, "+5% chętnych"],
+  namiot: ["⛺ Namioty", 5000, 1, "ratunek przed pogodą"],
+  agregat: ["🔌 Agregat", 5000, 1, "ratunek przy awarii prądu"]
+};
+const BILETY = [[10, 1.4], [15, 1], [20, 0.72], [30, 0.42]]; // [cena, ilu chętnych]
+const CELE = [
+  ["Duet dwóch kobiet", f => f.duet.length === 2 && f.duet.every(a => KOBIETY.includes(a))],
+  ["Duet mieszany (kobieta i mężczyzna)", f => f.duet.length === 2 && f.duet.filter(a => KOBIETY.includes(a)).length === 1],
+  ["Kobieta jako headliner", f => KOBIETY.includes(f.headliner)],
+  ["Co najmniej 5 artystów", f => f.sklad.length >= 5],
+  ["Wszystkie trzy sceny", f => f.sceny.every(Boolean)],
+  ["Diabelski młyn i strefa chillu", f => f.dod.mlyn && f.dod.chill],
+  ["Bilet nie droższy niż 15 $", f => f.bilet <= 15],
+  ["Połowa line-upu to kobiety", f => f.sklad.length > 1 && f.sklad.filter(a => KOBIETY.includes(a)).length * 2 >= f.sklad.length]
+];
+const POGODA = [["☀️ Piękna pogoda", null], ["🌧️ Ulewa!", "namiot"], ["⚡ Awaria prądu!", "agregat"], ["🥵 Upał!", "namiot"]];
+
+// ===== GRA =====
+const el = id => document.getElementById(id);
+const siec = !!firebaseConfig.databaseURL && !!window.firebase;
+if (siec) firebase.initializeApp(firebaseConfig);
+let tryb = null, seed = 0, ja = 0, kod = null, ref = null, pokoj = {}, moj = null, gotowe = [], finalPokazany = false;
+
+// losowość z ziarna: obie widzicie to samo
+function los(tekst) {
+  let h = 2166136261;
+  for (const z of seed + "|" + tekst) h = Math.imul(h ^ z.charCodeAt(0), 16777619);
+  h ^= h >>> 13; h = Math.imul(h, 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+const hype = a => 1 + Math.floor(los(a) * 5);
+const koszt = a => 4000 + hype(a) * 3000;
+const chemia = d => d.length === 2 ? 1 + Math.floor(los([...d].sort().join("+")) * 5) : 0;
+const cele = () => CELE.map((c, i) => [los("cel" + i), i]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(x => CELE[x[1]]);
+const pogoda = () => POGODA[Math.floor(los("pogoda") * POGODA.length)];
+
+const pusty = () => ({ sceny: [false, false, false], sloty: ["", "", "", "", "", ""], headliner: "", duet: [], dod: {}, bilet: 15 });
+// Firebase nie zapisuje pustych wartości, więc trzeba je uzupełnić
+function napraw(f) {
+  const p = pusty();
+  return { ...p, ...f, sceny: p.sceny.map((v, i) => !!(f.sceny || [])[i]), sloty: p.sloty.map((v, i) => (f.sloty || [])[i] || ""),
+    duet: f.duet || [], dod: f.dod || {} };
+}
+const SLOTY_SCEN = [[0, 1, 2], [3, 4], [5]];
+const sklad = f => f.sloty.filter(Boolean);
+function wydane(f) {
+  let s = SCENY.reduce((a, sc, i) => a + (f.sceny[i] ? sc.koszt : 0), 0);
+  s += sklad(f).reduce((a, x) => a + koszt(x), 0);
+  s += Object.entries(f.dod).reduce((a, [k, n]) => a + DODATKI[k][1] * n, 0);
+  return s + (f.duet.length === 2 ? KOSZT_DUETU : 0);
+}
+const zostalo = () => BUDZET - wydane(moj);
+
+function oblicz(f) {
+  const arty = sklad(f), ch = chemia(f.duet);
+  const pojemnosc = SCENY.reduce((a, s, i) => a + (f.sceny[i] ? s.pojemnosc : 0), 0);
+  let chetni = arty.reduce((a, x) => a + hype(x) * 900, 0) + (f.headliner ? hype(f.headliner) * 800 : 0) + ch * 700;
+  chetni *= (1 + (f.dod.mlyn ? .1 : 0) + (f.dod.chill ? .05 : 0)) * BILETY.find(b => b[0] === f.bilet)[1];
+  let ludzie = Math.round(Math.min(chetni, pojemnosc));
+  const wygoda = ludzie ? Math.min(1, (f.dod.wc || 0) * 1500 / ludzie, (f.dod.jedzenie || 0) * 2000 / ludzie, (f.dod.ochrona || 0) * 3000 / ludzie) : 0;
+  ludzie = Math.round(ludzie * (.5 + .5 * wygoda));
+  const bilety = ludzie * f.bilet, merch = f.dod.merch ? ludzie * 4 : 0, duet = ch * 3000;
+  const spelnione = cele().filter(c => c[1]({ ...f, sklad: arty }));
+  const [, ratunek] = pogoda();
+  const strata = ratunek && !f.dod[ratunek] ? Math.round(bilety * .25) : 0;
+  const zysk = bilety + merch + duet + spelnione.length * PREMIA_CEL - strata - wydane(f);
+  return { ludzie, wygoda, bilety, merch, duet, ch, spelnione, strata, wydatki: wydane(f), zysk };
+}
+
+// --- ekrany ---
+const adres = (n, forma) => encodeURI(FOLDER + ((PLIKI[n] || n) + ".jpg").normalize(forma));
+const foto = n => `<img src="${adres(n, "NFC")}" alt="" onerror="if(!this.dataset.d){this.dataset.d=1;this.src='${adres(n, "NFD")}'}">`;
+const kasa = n => n.toLocaleString("pl-PL") + " $";
+
+function start() {
+  el("ekran").innerHTML = `<div class="panel">Zbuduj festiwal za ${kasa(BUDZET)}. Wygrywa ten, który <b>zarobi więcej</b>.</div>
+    ${siec ? `<h3>Dwa telefony</h3><button class="btn glowny" onclick="stworz()">Stwórz pokój</button>
+      <p>albo dołącz:</p><input id="kod" inputmode="numeric" maxlength="5" placeholder="kod"> <button class="btn" onclick="dolacz()">Dołącz</button>` : ""}
+    <h3>Jeden telefon</h3><button class="btn glowny" onclick="lokalnie()">Graj na zmianę</button>`;
+}
+const noweZiarno = () => 1 + Math.floor(Math.random() * 1e9);
+function lokalnie() {
+  if (ref) ref.off();
+  tryb = "lokalnie"; seed = noweZiarno(); ja = 0; gotowe = []; moj = pusty();
+  przekaz();
+}
+function przekaz() {
+  el("ekran").innerHTML = `<div class="panel"><h2>Telefon dla: Gracz ${ja + 1}</h2><p>Druga osoba nie patrzy! 🙈</p><button class="btn glowny" onclick="budowa()">Buduję festiwal</button></div>`;
+  scrollTo(0, 0);
+}
+async function stworz() {
+  try {
+    for (let i = 0; i < 5; i++) {
+      const k = String(10000 + Math.floor(Math.random() * 90000));
+      const r = firebase.database().ref("rooms/f" + k);
+      if ((await r.get()).exists()) continue;
+      const s = noweZiarno();
+      await r.set({ seed: s, graczy: 1 });
+      return wejdz(k, 0, s);
+    }
+  } catch (e) { alert("Nie udało się: " + e.message); }
+}
+async function dolacz() {
+  const k = el("kod").value.replace(/\D/g, "");
+  if (k.length !== 5) return alert("Kod ma 5 cyfr.");
+  try {
+    const r = firebase.database().ref("rooms/f" + k);
+    const s = (await r.get()).val();
+    if (!s) return alert("Nie ma takiego pokoju.");
+    if (s.graczy > 1) return alert("Pokój jest pełny.");
+    await r.child("graczy").set(2);
+    wejdz(k, 1, s.seed);
+  } catch (e) { alert("Nie udało się: " + e.message); }
+}
+function zapisz() {
+  if (tryb !== "siec") return;
+  try { localStorage.setItem("festiwal", JSON.stringify({ kod, ja, seed, moj })); } catch (e) {}
+}
+function wejdz(k, numer, s, projekt) {
+  tryb = "siec"; kod = k; ja = numer; seed = s; moj = projekt ? napraw(projekt) : pusty(); finalPokazany = false;
+  zapisz();
+  ref = firebase.database().ref("rooms/f" + kod);
+  ref.on("value", v => {
+    pokoj = v.val() || {};
+    if (pokoj.g0 && pokoj.g1) { if (!finalPokazany) { finalPokazany = true; final([napraw(pokoj.g0), napraw(pokoj.g1)]); } }
+    else if (pokoj["g" + ja]) czekanie();
+    else if (!el("budzet")) budowa();
+  }, e => alert("Błąd połączenia: " + e.message));
+}
+function czekanie() {
+  el("okno").classList.add("ukryty");
+  el("ekran").innerHTML = `<div class="panel"><h2>Festiwal gotowy! ✅</h2><p>Kod pokoju: <b>${kod}</b></p><p>Czekamy na drugą osobę…</p></div>`;
+}
+
+function budowa() {
+  const arty = sklad(moj);
+  const sceny = SCENY.map((s, i) => `<div class="panel"><b>${s.e} ${s.n}</b><br><small>${s.pojemnosc.toLocaleString("pl-PL")} osób · ${s.miejsca} artystów</small><br>
+    <button class="btn ${moj.sceny[i] ? "wybrany" : ""}" onclick="scena(${i})" ${!moj.sceny[i] && zostalo() < s.koszt ? "disabled" : ""}>${moj.sceny[i] ? "✓ Zbudowana (usuń)" : "Zbuduj za " + kasa(s.koszt)}</button>
+    ${moj.sceny[i] ? `<div class="sloty">${SLOTY_SCEN[i].map(j => {
+      const a = moj.sloty[j];
+      return `<button class="slot" onclick="${a ? `usun(${j})` : `wybierz(${j})`}">${a ? `${foto(a)}${a}<br>✕ usuń` : "+ artysta"}</button>`;
+    }).join("")}</div>` : ""}</div>`).join("");
+  const wybor = (lista, zaznaczone, fn) => lista.map(a => `<button class="btn ${zaznaczone.includes(a) ? "wybrany" : ""}" onclick="${fn}(${ARTYSCI.indexOf(a)})">${a}</button>`).join("") || "<p>Najpierw dodaj artystów.</p>";
+  el("ekran").innerHTML = `<div id="budzet">💰 Zostało: <b>${kasa(zostalo())}</b>${tryb === "siec" ? ` · pokój ${kod}` : ""}</div>
+    <div class="panel"><h3>🎯 Życzenia fanów (+${kasa(PREMIA_CEL)} każde)</h3>${cele().map(c => `<div>${c[1]({ ...moj, sklad: arty }) ? "✅" : "⬜"} ${c[0]}</div>`).join("")}</div>
+    <h2>1. Sceny i line-up</h2>${sceny}
+    <h2>2. Headliner ⭐</h2><div class="panel">${wybor(arty, [moj.headliner], "headliner")}</div>
+    <h2>3. Najciekawszy duet 🎶</h2><div class="panel">Wybierz 2 osoby (${kasa(KOSZT_DUETU)}). Chemię od 1 do 5 poznasz w finale.<br>${wybor(arty, moj.duet, "duet")}</div>
+    <h2>4. Dodatki</h2><div class="panel">${Object.entries(DODATKI).map(([k, [n, c, max, opis]]) => `<div class="dodatek"><span>${n}<br><small>${kasa(c)} · ${opis}</small></span>
+      <span class="plusminus"><button onclick="dodatek('${k}',-1)" ${moj.dod[k] ? "" : "disabled"}>−</button>${moj.dod[k] || 0}<button onclick="dodatek('${k}',1)" ${(moj.dod[k] || 0) >= max || zostalo() < c ? "disabled" : ""}>+</button></span></div>`).join("")}</div>
+    <h2>5. Cena biletu 🎟️</h2><div class="panel">${BILETY.map(([c]) => `<button class="btn ${moj.bilet === c ? "wybrany" : ""}" onclick="bilet(${c})">${c} $</button>`).join("")}<br><small>Droższy bilet = mniej chętnych.</small></div>
+    <button class="btn glowny" onclick="otworz()">🎉 Otwieram festiwal!</button>`;
+  zapisz();
+}
+function scena(i) {
+  if (moj.sceny[i]) {
+    moj.sceny[i] = false;
+    SLOTY_SCEN[i].forEach(j => moj.sloty[j] = "");
+    sprzatnij();
+  } else if (zostalo() >= SCENY[i].koszt) moj.sceny[i] = true;
+  budowa();
+}
+function sprzatnij() {
+  const arty = sklad(moj);
+  if (!arty.includes(moj.headliner)) moj.headliner = "";
+  moj.duet = moj.duet.filter(a => arty.includes(a));
+}
+function wybierz(j) {
+  el("okno").innerHTML = `<h2>Wybierz artystę</h2><p>Zostało: ${kasa(zostalo())}</p>
+    <div class="lista">${ARTYSCI.map((a, i) => `<button class="artysta" onclick="dodaj(${j},${i})" ${moj.sloty.includes(a) || zostalo() < koszt(a) ? "disabled" : ""}>${foto(a)}${a}<br>${"🔥".repeat(hype(a))}<br><b>${kasa(koszt(a))}</b></button>`).join("")}</div>
+    <p><button class="btn" onclick="el('okno').classList.add('ukryty')">Zamknij</button></p>`;
+  el("okno").classList.remove("ukryty");
+}
+function dodaj(j, i) { moj.sloty[j] = ARTYSCI[i]; el("okno").classList.add("ukryty"); budowa(); }
+function usun(j) { moj.sloty[j] = ""; sprzatnij(); budowa(); }
+function headliner(i) { moj.headliner = ARTYSCI[i]; budowa(); }
+function duet(i) {
+  const a = ARTYSCI[i];
+  if (moj.duet.includes(a)) moj.duet = moj.duet.filter(x => x !== a);
+  else if (moj.duet.length === 1) { if (zostalo() < KOSZT_DUETU) return alert("Brakuje pieniędzy na duet."); moj.duet.push(a); }
+  else if (moj.duet.length === 0) moj.duet.push(a);
+  else moj.duet = [moj.duet[1], a];
+  budowa();
+}
+function dodatek(k, ile) {
+  if (ile > 0 && zostalo() < DODATKI[k][1]) return;
+  moj.dod[k] = (moj.dod[k] || 0) + ile;
+  if (!moj.dod[k]) delete moj.dod[k];
+  budowa();
+}
+function bilet(c) { moj.bilet = c; budowa(); }
+function otworz() {
+  if (!sklad(moj).length) return alert("Potrzebujesz sceny i przynajmniej jednego artysty.");
+  if (!moj.headliner) return alert("Wybierz headlinera.");
+  if (moj.duet.length !== 2) return alert("Stwórz duet (2 osoby).");
+  if (!confirm("Otwieramy? Potem nie można nic zmienić.")) return;
+  if (tryb === "siec") return ref.child("g" + ja).set(moj).catch(e => alert("Błąd zapisu: " + e.message));
+  gotowe.push(moj);
+  if (ja === 0) { ja = 1; moj = pusty(); przekaz(); } else final(gotowe);
+}
+
+function final(festiwale) {
+  el("okno").classList.add("ukryty");
+  const w = festiwale.map(oblicz), [nazwa, ratunek] = pogoda();
+  const max = Math.max(w[0].zysk, w[1].zysk);
+  el("ekran").innerHTML = `<h2>Bramy otwarte!</h2><div class="wyniki">${festiwale.map((f, i) => `<div class="kolumna" id="k${i}">
+    <h3>Gracz ${i + 1}</h3><div class="scena-anim">${SCENY.filter((s, j) => f.sceny[j]).map(s => s.e).join("")}</div>
+    <div class="licznik" id="l${i}">0</div>osób<br>⭐ ${f.headliner}<br>🎶 ${f.duet.join(" + ")}</div>`).join("")}</div><div id="reszta"></div>`;
+  scrollTo(0, 0);
+  const t0 = performance.now();
+  (function licz(t) {
+    const u = Math.max(0, Math.min(1, (t - t0) / 3000));
+    w.forEach((x, i) => { if (el("l" + i)) el("l" + i).textContent = Math.round(x.ludzie * u).toLocaleString("pl-PL"); });
+    if (u < 1) return requestAnimationFrame(licz);
+    if (!el("reszta")) return;
+    w.forEach((x, i) => { if (x.zysk === max) el("k" + i).classList.add("wygrana"); });
+    el("reszta").innerHTML = `<div class="panel"><h3>${nazwa}</h3>${ratunek ? "Bez zabezpieczenia traci się 25% z biletów." : "Nic nie psuje zabawy."}</div>
+      <div class="wyniki">${w.map(x => `<div class="kolumna"><table>${[
+        ["Bilety", x.bilety], ["Merch", x.merch], [`Duet ${"💛".repeat(x.ch)}`, x.duet], ["Życzenia: " + x.spelnione.length, x.spelnione.length * PREMIA_CEL],
+        ["Pogoda", -x.strata], ["Koszty", -x.wydatki]].map(([a, b]) => `<tr><td>${a}</td><td>${b.toLocaleString("pl-PL")}</td></tr>`).join("")}</table>
+        <p>Wygoda: ${Math.round(x.wygoda * 100)}%</p><div class="licznik">${x.zysk.toLocaleString("pl-PL")} $</div></div>`).join("")}</div>
+      <h2>${w[0].zysk === w[1].zysk ? "Remis! 🤝" : `🏆 Wygrywa Gracz ${w[0].zysk > w[1].zysk ? 1 : 2}!`}</h2>
+      <p>${w[0].ch === w[1].ch ? "Oba duety są tak samo ciekawe." : `Najciekawszy duet: Gracz ${w[0].ch > w[1].ch ? 1 : 2} 🎶`}</p>
+      <button class="btn glowny" onclick="nowa()">Nowa gra</button>`;
+  })(t0);
+}
+function nowa() {
+  if (ref) ref.off();
+  try { localStorage.removeItem("festiwal"); } catch (e) {}
+  tryb = null; el("ekran").innerHTML = ""; start(); scrollTo(0, 0);
+}
+
+start();
+// powrót do trwającej gry na dwóch telefonach
+try {
+  const z = JSON.parse(localStorage.getItem("festiwal"));
+  if (siec && z) wejdz(z.kod, z.ja, z.seed, z.moj);
+} catch (e) {}
+
+// automatyczna aktualizacja
+async function aktualizuj() {
+  try {
+    const r = await fetch(location.href, { cache: "reload" });
+    const nowaData = r.headers.get("last-modified");
+    if (!r.ok || !nowaData || Date.parse(nowaData) - Date.parse(document.lastModified) < 2000) return;
+    if (sessionStorage.getItem("wersja") === nowaData) return;
+    sessionStorage.setItem("wersja", nowaData);
+    location.reload();
+  } catch (e) {}
+}
+aktualizuj();
+document.addEventListener("visibilitychange", () => { if (!document.hidden && tryb !== "lokalnie") aktualizuj(); });
+</script>
+</body>
+</html>
