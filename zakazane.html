@@ -2,6 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
+<link rel="manifest" href="manifest.json">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="ikona.PNG?v=2">
@@ -24,6 +25,14 @@
 <body>
 <a href="index.html">‹ Menu gier</a>
 <h1>KRUK</h1>
+<!-- zasady -->
+<div style="text-align:center"><button type="button" class="btn-zasady" onclick="this.parentNode.nextElementSibling.showModal()" style="background:none;border:1px solid #c9a45c;color:#c9a45c;border-radius:30px;padding:7px 16px;margin:4px 0 10px;font:inherit;font-size:15px;cursor:pointer">❓ Zasady</button></div>
+<dialog style="background:#111;color:#f4efe4;border:1px solid #c9a45c;border-radius:18px;max-width:420px;width:92%;max-height:80vh;padding:16px 18px;text-align:left;font:16px/1.45 -apple-system,sans-serif">
+  <b style="color:#c9a45c;font-size:20px">Kruk</b>
+  <ul style="padding-left:20px"><li>Dwie osoby, jeden telefon.</li><li>Jedna trzyma telefon i opisuje hasło, druga zgaduje i nie patrzy.</li><li>Nie wolno użyć 5 słów z karty ani ich odmian.</li><li>„Zgadnięte” to +1 punkt, „Zakazane słowo” to −1, „Pas” nic nie zmienia.</li><li>Po upływie czasu zamieniacie się rolami. Wygrywa więcej punktów.</li></ul>
+  <form method="dialog" style="text-align:center;margin:0"><button style="background:#c9a45c;color:#000;border:0;border-radius:30px;padding:10px 24px;font:inherit;cursor:pointer">Rozumiem</button></form>
+</dialog>
+
 <div id="ekran"></div>
 <script>
 const KARTY = `Dawid Podsiadło|X Factor,Dąbrowa,Małomiasteczkowy,śpiewa,Męskie Granie

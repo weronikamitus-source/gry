@@ -2,6 +2,8 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="ikona.PNG?v=2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Festiwalowy Line-up</title>
@@ -42,6 +44,14 @@
 <body>
 <a href="index.html">‹ Menu gier</a>
 <h1>FESTIWALOWY LINE-UP</h1>
+<!-- zasady -->
+<div style="text-align:center"><button type="button" class="btn-zasady" onclick="this.parentNode.nextElementSibling.showModal()" style="background:none;border:1px solid #c9a45c;color:#c9a45c;border-radius:30px;padding:7px 16px;margin:4px 0 10px;font:inherit;font-size:15px;cursor:pointer">❓ Zasady</button></div>
+<dialog style="background:#111;color:#f4efe4;border:1px solid #c9a45c;border-radius:18px;max-width:420px;width:92%;max-height:80vh;padding:16px 18px;text-align:left;font:16px/1.45 -apple-system,sans-serif">
+  <b style="color:#c9a45c;font-size:20px">Festiwalowy line-up</b>
+  <ul style="padding-left:20px"><li>Każda osoba buduje własny festiwal za 100 000 $.</li><li>Postaw sceny, zaproś artystów, wybierz headlinera i duet z dwóch osób. Te trzy rzeczy są potrzebne, żeby otworzyć festiwal.</li><li>Toalety, food trucki i ochrona zapewniają wygodę. Bez nich przyjdzie mniej ludzi.</li><li>Drogi bilet oznacza mniej chętnych.</li><li>Za spełnione życzenia fanów dostajesz po 8000 $.</li><li>Pogoda bywa zła: namioty lub agregat chronią przed stratą.</li><li>Wygrywa ta osoba, która więcej zarobi.</li></ul>
+  <form method="dialog" style="text-align:center;margin:0"><button style="background:#c9a45c;color:#000;border:0;border-radius:30px;padding:10px 24px;font:inherit;cursor:pointer">Rozumiem</button></form>
+</dialog>
+
 <div id="ekran"></div>
 <div id="okno" class="ukryty"></div>
 

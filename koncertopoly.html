@@ -2,11 +2,14 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="ikona.PNG?v=2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Koncertopoly</title>
 <style>
   * { box-sizing: border-box; }
+  * { touch-action: manipulation; } /* bez przybliżania po dwóch szybkich kliknięciach */
   body { margin: 0; background: #000; color: #f4efe4; font-family: -apple-system, "Segoe UI", sans-serif; text-align: center; padding: 8px 8px 40px; }
   h1, h2, h3 { font-family: Didot, "Bodoni 72", Georgia, serif; font-weight: 400; letter-spacing: .06em; margin: 8px 0; }
   h1 { color: #c9a45c; }
@@ -81,6 +84,14 @@
 <body>
 <a href="index.html">‹ Menu gier</a>
 <h1>KONCERTOPOLY</h1>
+<!-- zasady -->
+<div style="text-align:center"><button type="button" class="btn-zasady" onclick="this.parentNode.nextElementSibling.showModal()" style="background:none;border:1px solid #c9a45c;color:#c9a45c;border-radius:30px;padding:7px 16px;margin:4px 0 10px;font:inherit;font-size:15px;cursor:pointer">❓ Zasady</button></div>
+<dialog style="background:#111;color:#f4efe4;border:1px solid #c9a45c;border-radius:18px;max-width:420px;width:92%;max-height:80vh;padding:16px 18px;text-align:left;font:16px/1.45 -apple-system,sans-serif">
+  <b style="color:#c9a45c;font-size:20px">Koncertopoly</b>
+  <ul style="padding-left:20px"><li>Dwie osoby, na jednym lub dwóch telefonach. Na start każda ma 1500 $.</li><li>Rzucasz dwiema kośćmi. Za przejście przez Start dostajesz 250 $.</li><li>Wolnego artystę lub złote pole możesz kupić. Na cudzym polu płacisz przyciskiem „Zapłać”.</li><li>Komplet jednego koloru podnosi opłaty i pozwala rozbudowywać: VIP, potem Backstage, potem Własny Festiwal. Kolejny poziom dopiero, gdy cały kolor ma poprzedni.</li><li>Im więcej złotych pól ma właściciel, tym wyższa opłata (50, 75 lub 100 $).</li><li>Na polu „(Nie) bystre przygody” ciągniesz kartę.</li><li>Przerwa techniczna to więzienie: tracisz kolejkę, a druga osoba rzuca dwa razy.</li><li>Kto nie ma z czego zapłacić, bankrutuje, a druga osoba wygrywa.</li></ul>
+  <form method="dialog" style="text-align:center;margin:0"><button style="background:#c9a45c;color:#000;border:0;border-radius:30px;padding:10px 24px;font:inherit;cursor:pointer">Rozumiem</button></form>
+</dialog>
+
 <div id="ekran"></div>
 <div id="okno" class="ukryty"></div>
 <div id="talia" class="ukryty"></div>
