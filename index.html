@@ -172,6 +172,23 @@
     // otwiera wszystkie zamknięte postacie, Twoja postać zostaje
     document.querySelectorAll(".zamknieta").forEach(k => k.classList.remove("zamknieta"));
   }
+
+// automatyczna aktualizacja: sprawdza, czy na GitHubie jest nowsza wersja
+async function aktualizuj() {
+  try {
+    const r = await fetch(location.href, { cache: "reload" });
+    const nowa = r.headers.get("last-modified");
+    if (!r.ok || !nowa || Date.parse(nowa) - Date.parse(document.lastModified) < 2000) return;
+    if (sessionStorage.getItem("wersja") === nowa) return; // tylko jedno odświeżenie na wersję
+    sessionStorage.setItem("wersja", nowa);
+    location.reload();
+  } catch (e) {} // brak internetu
+}
+aktualizuj();
+document.addEventListener("visibilitychange", () => {
+  // nie przerywa gry toczącej się na jednym telefonie
+  if (!document.hidden && (!document.getElementById("menu").classList.contains("ukryty"))) aktualizuj();
+});
 </script>
 </body>
 </html>
