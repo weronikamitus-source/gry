@@ -68,11 +68,20 @@
    <br><br><button class="gra" onclick="location.href='koncertopoly.html'">Koncertopoly</button>
    <br><br><button class="gra" onclick="location.href='festiwal.html'">Festiwalowy line-up</button>
    <br><br><button class="gra" onclick="location.href='zakazane.html'">Kruk</button>
+   <br><br><button class="gra" onclick="location.href='tajny-agent.html'">Tajny line-up</button>
 </div>
 
 <div id="gra" class="ukryty">
   <a class="wroc" href="#" onclick="doMenu(); return false">‹ Menu gier</a>
   <h1 class="naglowek">ZGADNIJ KTO GRA</h1>
+<!-- zasady -->
+<div style="text-align:center"><button type="button" class="btn-zasady" onclick="this.parentNode.nextElementSibling.showModal()" style="background:none;border:1px solid #c9a45c;color:#c9a45c;border-radius:30px;padding:7px 16px;margin:4px 0 10px;font:inherit;font-size:15px;cursor:pointer">❓ Zasady</button></div>
+<dialog style="background:#111;color:#f4efe4;border:1px solid #c9a45c;border-radius:18px;max-width:420px;width:92%;max-height:80vh;padding:16px 18px;text-align:left;font:16px/1.45 -apple-system,sans-serif">
+  <b style="color:#c9a45c;font-size:20px">Zgadnij kto gra</b>
+  <ul style="padding-left:20px"><li>Grają dwie osoby, każda na swoim telefonie.</li><li>Wybierz swoją postać (albo wylosuj) i nie pokazuj jej drugiej osobie.</li><li>Na zmianę zadajecie pytania, na które odpowiada się „tak” lub „nie”, np. „Czy twoja postać gra na gitarze?”.</li><li>Dotknij artystę, który odpada, a zasunie się brama. „Resetuj” otwiera wszystkie.</li><li>Wygrywa ten, kto pierwszy zgadnie postać drugiej osoby.</li></ul>
+  <form method="dialog" style="text-align:center;margin:0"><button style="background:#c9a45c;color:#000;border:0;border-radius:30px;padding:10px 24px;font:inherit;cursor:pointer">Rozumiem</button></form>
+</dialog>
+
   <button id="resetuj" class="przycisk" onclick="resetuj()">Resetuj</button>
   <div id="plansza"></div>
   <div id="moja"></div>

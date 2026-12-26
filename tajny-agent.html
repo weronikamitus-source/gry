@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="ikona.PNG?v=2">
+<title>Tajny line-up</title>
+<style>
+  * { box-sizing: border-box; touch-action: manipulation; }
+  body { margin:0; background:#000; color:#f4efe4; font-family:-apple-system,"Segoe UI",sans-serif; text-align:center; padding:10px 8px 40px; }
+  h1,h2 { font-family:Didot,"Bodoni 72",Georgia,serif; font-weight:400; letter-spacing:.06em; color:#c9a45c; margin:10px 0; }
+  a { color:#c9a45c; display:block; text-align:left; text-decoration:none; }
+  button,input { font:inherit; font-size:17px; }
+  .btn { cursor:pointer; background:none; color:#c9a45c; border:1px solid #c9a45c; border-radius:30px; padding:11px 20px; margin:5px; }
+  .btn.on { background:#c9a45c; color:#000; }
+  input { background:#111; color:#f4efe4; border:1px solid #555; border-radius:12px; padding:10px; margin:4px; width:70%; max-width:280px; text-align:center; }
+  .siatka { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; max-width:420px; margin:10px auto; }
+  .p { min-height:62px; border-radius:10px; border:1px solid #6b5a37; background:#17130c; color:#f4efe4; font-size:13px; padding:2px; overflow-wrap:anywhere; }
+  .p.a { background:#1f6b45; border-color:#4fce8e; }
+  .p.x { background:#8a1f1f; border-color:#ff6b6b; }
+  .p.n { background:#4a453c; border-color:#8c857a; }
+  .p.odkryte { opacity:.45; }
+  .p.wyb { outline:3px solid #f4efe4; }
+  .p small { display:block; font-size:11px; color:#ffd0d0; margin-top:4px; line-height:1.25; }
+  .wsk { font-size:24px; margin:8px; }
+  .info { color:#b9b2a3; font-size:15px; }
+</style>
+</head>
+<body>
+<a href="index.html">‹ Menu gier</a>
+<h1>TAJNY LINE-UP</h1>
+<!-- zasady -->
+<div style="text-align:center"><button type="button" class="btn-zasady" onclick="this.parentNode.nextElementSibling.showModal()" style="background:none;border:1px solid #c9a45c;color:#c9a45c;border-radius:30px;padding:7px 16px;margin:4px 0 10px;font:inherit;font-size:15px;cursor:pointer">❓ Zasady</button></div>
+<dialog style="background:#111;color:#f4efe4;border:1px solid #c9a45c;border-radius:18px;max-width:420px;width:92%;max-height:80vh;padding:16px 18px;text-align:left;font:16px/1.45 -apple-system,sans-serif">
+  <b style="color:#c9a45c;font-size:20px">Tajny line-up</b>
+  <ul style="padding-left:20px"><li>Gracie razem. Jedna osoba jest organizatorem, druga zgaduje.</li><li>Na planszy jest 20 artystów. Tylko organizator widzi, kto jest w tajnym line-upie (zieloni) i czyj koncert odwołano (czerwony).</li><li>Organizator podaje jedno słowo i liczbę, np. „śpiewak 2”, czyli dwóch artystów pasuje do tego słowa.</li><li>Organizatorowi nie wolno użyć słów tabu zapisanych pod artystami.</li><li>Zgadujący zaznacza artystę i klika „Sprawdź”. Może sprawdzić najwyżej o jednego więcej, niż wynosi liczba.</li><li>Zielony: zgadujesz dalej. Szary: koniec tury. Czerwony: przegrywacie.</li><li>Wygrywacie, gdy znajdziecie 8 artystów z line-upu w 6 wskazówkach. W nowej grze zamieniacie się rolami.</li></ul>
+  <form method="dialog" style="text-align:center;margin:0"><button style="background:#c9a45c;color:#000;border:0;border-radius:30px;padding:10px 24px;font:inherit;cursor:pointer">Rozumiem</button></form>
+</dialog>
+
+<div id="ekran"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDE7QVhGal9vwI8ryk6zXgMfgmksUjtSf8",
+  authDomain: "koncertopoly.firebaseapp.com",
+  databaseURL: "https://koncertopoly-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "koncertopoly",
+  storageBucket: "koncertopoly.firebasestorage.app",
+  messagingSenderId: "707493314589",
+  appId: "1:707493314589:web:7ca449594877c0cf5a06f4"
+};
+const siec = !!window.firebase;
+if (siec) firebase.initializeApp(firebaseConfig);
+
+// nazwa | ile razy na Twojej liście | słowa tabu
+const LISTA = `Igor Herbut|2|LemON,broda,Igor
+Kuba Folwarczny|1|Jakub,folwark,gospodarstwo
+Patrick the Pan|1|Patryk,pianino,Kraków
+Kaśka Sochacka|5|Wiśnia,ciche,Kortez
+Taco Hemingway|1|rap,Warszawa,Filip
+Oki|1|rap,Oskar,okej
+Zeppy Zep & Borucci|1|producent,bit,duet
+Dawid Podsiadło|4|X Factor,Dąbrowa,Małomiasteczkowy
+Artur Rojek|3|Myslovitz,Off,Beksa
+Sobel|1|Szymon,rap,młody
+Kacperczyk|3|bracia,Maciek,Paweł
+Kortez|2|puzon,smutny,Bumerang
+Krzysztof Zalewski|3|Idol,gitara,Krzysiek
+Vito Bambino|5|Bitamina,Mateusz,aktor
+Daria Zawiałow|2|Koszalin,rock,Daria
+Problem|1|kłopot,trudność,zadanie
+Daniel Godson|1|Bóg,syn,Daniel
+Julia Wieniawa|1|aktorka,serial,Julia
+Brodka|1|Monika,Żywiec,Granda
+Grzegorz Turnau|1|Kraków,piwnica,pianino
+Ewa Farna|1|Czechy,blondynka,Ewa
+Babie lato|3|pajęczyna,jesień,nitka
+Natalia Szroeder|2|Kaszuby,Natalia,taniec
+Cinnamon Gum|1|cynamon,guma,żuć
+Kasia Sienkiewicz|1|Jabłoni,Kwiat,Kuba
+Abradab|1|Kaliber,Katowice,rap
+Kaliber 44|1|Magik,Abradab,Katowice
+Ralf Kamiński|1|Eurowizja,kostium,Rafał
+Nosowska|1|Hey,Kasia,teksty
+Zalia|2|Julia,młoda,wokalistka
+The Dumplings|1|pierogi,Justyna,duet
+Hyacinth|1|hiacynt,kwiat,cebulka
+Emka|1|litera,alfabet,cukierek
+Natalia Przybysz|1|Sistars,siostra,Natalia
+Daria ze Śląska|2|Śląsk,Daria,węgiel
+Rogucki|1|Coma,Piotr,aktor
+Mrozu|2|mróz,Łukasz,złoto
+Igo|1|Igor,Męskie,granie
+DJ Noz|1|didżej,nóż,gramofon
+Fukaj|1|rap,fuj,młody
+Wierszokleta|1|wiersz,poeta,rym
+Sanah|1|Zuzia,szampan,skrzypce`.split("\n").map(w => w.split("|"));
+const ARTYSCI = Object.fromEntries(LISTA.map(([n, , z]) => [n, z.split(",")]));
+const WAGI = Object.fromEntries(LISTA.map(([n, x]) => [n, +x]));
+const WSKAZOWKI = 6, AGENCI = 8;
+const $ = id => document.getElementById(id);
+const ekran = h => { const w = $("slowo") ? $("slowo").value : ""; $("ekran").innerHTML = h; if (w && $("slowo")) $("slowo").value = w; };
+const bez = t => String(t).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+
+let tryb = "jeden", ja = 0, kod = "", ref = null, s = null, wybrane = -1, odsloniete = false, imie = "", komunikat = "";
+
+function losuj(seed) { return () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }; }
+function tasuj(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function plansza(seed) {
+  const r = losuj(seed);
+  return { slowa: tasuj(Object.keys(ARTYSCI).map(n => [-Math.log(r() + 1e-9) / WAGI[n], n]).sort((a, b) => a[0] - b[0]).slice(0, 20).map(x => x[1]), r), mapa: tasuj([..."aaaaaaaaxnnnnnnnnnnn"], r) };
+}
+const nowa = (imiona, szef) => ({ seed: Math.floor(Math.random() * 4294967296), imiona, szef, hint: null, uzyte: 0, odkryte: [], zostalo: 0, koniec: null });
+const znalezieni = () => { const m = plansza(s.seed).mapa; return s.odkryte.filter(i => m[i] === "a").length; };
+
+function menu() {
+  if (ref) ref.off();
+  ref = null; s = null; komunikat = "";
+  ekran(`<p>Gracie razem. <b>Organizator</b> widzi, kto gra w tajnym line-upie, i daje jedno słowo oraz liczbę. <b>Zgadujący</b> klika artystów.</p>
+    <p class="info">Znajdźcie ${AGENCI} artystów z line-upu w ${WSKAZOWKI} wskazówkach. Jeden koncert jest odwołany i od razu kończy grę.</p>
+    <input id="i0" placeholder="Twoje imię" maxlength="14"><input id="i1" placeholder="Druga osoba (jeden telefon)" maxlength="14">
+    <br><button class="btn on" onclick="lokalnie()">Gra na jednym telefonie</button>
+    <h2>Dwa telefony</h2>
+    <button class="btn" onclick="utworz()">Utwórz pokój</button><br>
+    <input id="kod" inputmode="numeric" placeholder="Kod pokoju" maxlength="5"><br><button class="btn" onclick="dolacz()">Dołącz</button>
+    <p id="blad" class="info"></p>`);
+}
+function lokalnie() {
+  tryb = "jeden"; odsloniete = false; wybrane = -1;
+  s = nowa([$("i0").value.trim() || "Gracz 1", $("i1").value.trim() || "Gracz 2"], 0);
+  rysuj();
+}
+const blad = t => { if ($("blad")) $("blad").textContent = t; };
+async function utworz() {
+  if (!siec) return blad("Brak połączenia z bazą.");
+  imie = $("i0").value.trim() || "Gracz 1";
+  tryb = "dwa"; ja = 0; kod = String(10000 + Math.floor(Math.random() * 90000));
+  try {
+    const r = firebase.database().ref("rooms/t" + kod);
+    await r.set({ s: JSON.stringify(nowa([imie, ""], 0)) });
+    sluchaj(r);
+  } catch (e) { blad("Nie udało się utworzyć pokoju."); }
+}
+async function dolacz() {
+  if (!siec) return blad("Brak połączenia z bazą.");
+  imie = $("i0").value.trim() || "Gracz 2"; kod = $("kod").value.trim();
+  if (!/^\d{5}$/.test(kod)) return blad("Kod ma 5 cyfr.");
+  try {
+    const r = firebase.database().ref("rooms/t" + kod), v = (await r.once("value")).val();
+    if (!v) return blad("Nie ma takiego pokoju.");
+    const stan = JSON.parse(v.s); stan.imiona[1] = imie;
+    tryb = "dwa"; ja = 1;
+    await r.set({ s: JSON.stringify(stan) });
+    sluchaj(r);
+  } catch (e) { blad("Nie udało się dołączyć."); }
+}
+function sluchaj(r) {
+  ref = r; wybrane = -1;
+  ref.on("value", v => { if (v.val()) { s = JSON.parse(v.val().s); rysuj(); } });
+}
+function zapisz() {
+  if (tryb === "dwa") ref.set({ s: JSON.stringify(s) }).catch(() => alert("Nie udało się zapisać ruchu."));
+  rysuj();
+}
+
+function rysuj() {
+  const { slowa, mapa } = plansza(s.seed);
+  const szef = bez(s.imiona[s.szef] || "Gracz 2"), agent = bez(s.imiona[1 - s.szef] || "Gracz 2");
+  const jestemSzefem = tryb === "dwa" ? ja === s.szef : !s.hint;
+  const gora = `${tryb === "dwa" ? `<div class="info">Kod pokoju: <b>${kod}</b>${s.imiona[1] ? "" : " · czekamy na drugą osobę"}</div>` : ""}
+    <div>Line-up: <b>${znalezieni()}/${AGENCI}</b> · Wskazówki: <b>${s.uzyte}/${WSKAZOWKI}</b></div>`;
+  if (s.koniec) {
+    const tekst = { win: "Wygraliście! Cały line-up odkryty.", trap: "Koncert odwołany! Koniec gry.", out: "Skończyły się wskazówki." }[s.koniec];
+    return ekran(`${gora}<h2>${tekst}</h2>${siatka(slowa, mapa, true, false)}<button class="btn on" onclick="rewanz()">Nowa gra (zamiana ról)</button><button class="btn" onclick="menu()">Wyjdź</button>`);
+  }
+  // jeden telefon: ekran przekazania, żeby agent nie zobaczył mapy
+  if (tryb === "jeden" && !s.hint && !odsloniete)
+    return ekran(`${gora}<p class="info">${bez(komunikat)}</p><h2>Telefon dla: ${szef}</h2><p>${agent} nie patrzy.</p><button class="btn on" onclick="odsloniete=true;rysuj()">Pokaż mapę</button>`);
+  if (!s.hint) {
+    if (jestemSzefem) return ekran(`${gora}<p>Jesteś organizatorem. Zielone to line-up, czerwone to odwołany koncert. Małych słów pod artystami nie wolno Ci powiedzieć.</p>${siatka(slowa, mapa, true, false, true)}
+      <input id="slowo" placeholder="Jedno słowo" maxlength="20" autocomplete="off">
+      <div>${[1, 2, 3, 4].map(n => `<button class="btn" onclick="wyslij(${n})">${n}</button>`).join("")}</div>
+      <p class="info" id="blad">Wpisz słowo i kliknij, ilu haseł dotyczy.</p>`);
+    return ekran(`${gora}<p class="info">${bez(komunikat)}</p><p><b>${szef}</b> myśli nad wskazówką…</p>${siatka(slowa, mapa, false, false)}`);
+  }
+  const wskazowka = `<div class="wsk">${bez(s.hint.w)} · ${s.hint.n}</div>`;
+  if (tryb === "dwa" && jestemSzefem)
+    return ekran(`${gora}${wskazowka}<p>${agent} zgaduje…</p>${siatka(slowa, mapa, true, false)}`);
+  ekran(`${gora}<p class="info">${tryb === "jeden" ? "Telefon dla: " + agent : "Ty zgadujesz"}</p>${wskazowka}
+    ${siatka(slowa, mapa, false, true)}<div class="info">Możesz jeszcze sprawdzić: ${s.zostalo}</div>
+    <button class="btn on" onclick="sprawdz()" ${wybrane < 0 ? "disabled style='opacity:.35'" : ""}>Sprawdź</button>
+    <button class="btn" onclick="koniecTury('')">Kończę</button>`);
+}
+function siatka(slowa, mapa, pokazMape, klik, tabu) {
+  return `<div class="siatka">${slowa.map((w, i) => {
+    const o = s.odkryte.includes(i);
+    const klasa = (pokazMape || o ? mapa[i] : "") + (o ? " odkryte" : "") + (i === wybrane && klik ? " wyb" : "");
+    return `<button class="p ${klasa}" ${klik && !o ? `onclick="wybrane=${i};rysuj()"` : ""}>${w}${tabu && !o ? `<small>${ARTYSCI[w].join("<br>")}</small>` : ""}</button>`;
+  }).join("")}</div>`;
+}
+// porównuje początek słowa, żeby łapać też odmiany i części nazwisk
+function zakazane(w) {
+  const t = w.toLowerCase();
+  return plansza(s.seed).slowa.filter((x, i) => !s.odkryte.includes(i))
+    .flatMap(x => [...x.split(" "), ...ARTYSCI[x]]).join(" ").toLowerCase().split(" ")
+    .some(z => z.length > 2 && (t === z || (z.length > 3 && t.startsWith(z.slice(0, Math.max(4, z.length - 2))))));
+}
+function wyslij(n) {
+  const w = $("slowo").value.trim();
+  if (!w || /\s/.test(w)) return blad("Wpisz dokładnie jedno słowo.");
+  if (plansza(s.seed).slowa.some((x, i) => !s.odkryte.includes(i) && x === w.toLowerCase())) return blad("To słowo leży na planszy.");
+  if (zakazane(w)) return blad("To słowo tabu! Wymyśl inne.");
+  s.hint = { w, n }; s.zostalo = n + 1; s.uzyte++; wybrane = -1; komunikat = "";
+  zapisz();
+}
+function sprawdz() {
+  const { slowa, mapa } = plansza(s.seed), i = wybrane;
+  if (i < 0 || !s.hint || s.odkryte.includes(i)) return;
+  wybrane = -1; s.odkryte.push(i); s.zostalo--;
+  if (mapa[i] === "x") s.koniec = "trap";
+  else if (znalezieni() === AGENCI) s.koniec = "win";
+  if (s.koniec) return zapisz();
+  if (mapa[i] === "n") return koniecTury(`„${slowa[i]}” nie gra w line-upie.`);
+  if (!s.zostalo) return koniecTury("Limit sprawdzeń wykorzystany.");
+  zapisz();
+}
+function koniecTury(tekst) {
+  komunikat = tekst; s.hint = null; s.zostalo = 0; wybrane = -1; odsloniete = false;
+  if (s.uzyte >= WSKAZOWKI) s.koniec = "out";
+  zapisz();
+}
+function rewanz() { s = nowa(s.imiona, 1 - s.szef); wybrane = -1; odsloniete = false; komunikat = ""; zapisz(); }
+menu();
+</script>
+</body>
+</html>
