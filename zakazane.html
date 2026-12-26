@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="ikona.PNG?v=2">
+<title>Kruk</title>
+<style>
+  * { box-sizing: border-box; touch-action: manipulation; }
+  body { margin:0; background:#000; color:#f4efe4; font-family:-apple-system,"Segoe UI",sans-serif; text-align:center; padding:10px 12px 40px; }
+  h1,h2 { font-family:Didot,"Bodoni 72",Georgia,serif; font-weight:400; letter-spacing:.06em; color:#c9a45c; margin:14px 0; }
+  a { color:#c9a45c; display:block; text-align:left; text-decoration:none; }
+  button { font:inherit; font-size:18px; cursor:pointer; background:none; color:#c9a45c; border:1px solid #c9a45c; border-radius:30px; padding:13px 20px; margin:5px; }
+  button.on { background:#c9a45c; color:#000; }
+  input { font:inherit; font-size:18px; background:#111; color:#f4efe4; border:1px solid #555; border-radius:12px; padding:10px; margin:5px; width:80%; max-width:320px; text-align:center; }
+  .karta { border:2px solid #c9a45c; border-radius:20px; max-width:340px; margin:10px auto; padding:18px; background:#111; }
+  .haslo { font-family:Didot,Georgia,serif; font-size:32px; margin-bottom:12px; }
+  .zakaz { font-size:21px; padding:7px; border-top:1px solid #333; color:#e8a0a0; }
+  .czas { font-size:40px; }
+  .rzad { display:flex; justify-content:center; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<a href="index.html">‹ Menu gier</a>
+<h1>KRUK</h1>
+<div id="ekran"></div>
+<script>
+const KARTY = `Dawid Podsiadło|X Factor,Dąbrowa,Małomiasteczkowy,śpiewa,Męskie Granie
+Taco Hemingway|rap,Warszawa,Filip,Quebonafide,tango
+Vito Bambino|Bitamina,Mateusz,Katowice,aktor,Bambi
+Kaśka Sochacka|Wiśnia,ciche,Kortez,wokalistka,dni
+Kacperczyk|bracia,Maciek,Paweł,duet,zespół
+Sanah|skrzypce,Zuzia,szampan,piosenkarka,poezja
+Daria Zawiałow|Koszalin,włosy,rock,wokalistka,Męskie Granie
+Mrozu|Łukasz,Wrocław,złoto,piosenkarz,miliony
+Kortez|smutny,gitara,Bumerang,spokojny,puzon
+Artur Rojek|Myslovitz,Off Festival,Beksa,Katowice,zespół
+Koncert|scena,bilet,śpiewać,publiczność,artysta
+Festiwal|namiot,scena,lato,opaska,line-up
+Mikrofon|śpiewać,głos,trzymać,scena,głośno
+Słuchawki|uszy,muzyka,słuchać,kabel,telefon
+Gitara|struny,grać,instrument,akustyczna,kostka
+Perkusja|bębny,pałeczki,rytm,talerze,grać
+Bis|koniec,jeszcze,wracać,koncert,krzyczeć
+Refren|piosenka,zwrotka,powtarzać,śpiewać,tekst
+Teledysk|film,YouTube,piosenka,oglądać,klip
+Płyta winylowa|gramofon,czarna,igła,okrągła,album
+Playlista|Spotify,lista,piosenki,dodać,słuchać
+Autograf|podpis,gwiazda,długopis,fan,kartka
+Pierwszy rząd|scena,blisko,barierki,przód,stać
+Merch|koszulka,sklep,kupić,bluza,logo
+Karaoke|śpiewać,tekst,ekran,bar,mikrofon
+Duet|dwóch,razem,para,śpiewać,feat
+DJ|impreza,mieszać,klub,konsoleta,muzyka
+Fryderyk|nagroda,statuetka,Chopin,gala,wygrać
+Pogo|skakać,tłum,pchać,koncert,koło
+Bilet|wejście,kupić,koncert,cena,kod`.split("\n").map(w => { const [h, z] = w.split("|"); return { h, z: z.split(",") }; });
+
+const $ = id => document.getElementById(id);
+let gracze = ["Gracz 1", "Gracz 2"], sekundy = 60, rund = 3;
+let punkty, tura, talia = [], karta, wynik, koniecO, zegar;
+
+const tasuj = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ekran = h => { $("ekran").innerHTML = h; window.scrollTo(0, 0); };
+const bez = t => String(t).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+
+function start() {
+  clearInterval(zegar);
+  const wybor = (nazwa, opcje, teraz, jedn) => `<div class="rzad">${opcje.map(o => `<button class="${o === teraz ? "on" : ""}" onclick="zapamietaj();${nazwa}=${o};start()">${o} ${jedn}</button>`).join("")}</div>`;
+  ekran(`<p>Opisz hasło, nie używając zakazanych słów ani ich odmian. Telefon trzyma osoba opisująca, druga zgaduje i nie patrzy.</p>
+    <input id="g0" value="${bez(gracze[0])}" maxlength="14"><input id="g1" value="${bez(gracze[1])}" maxlength="14">
+    <p>Czas na turę</p>${wybor("sekundy", [45, 60, 90], sekundy, "s")}
+    <p>Tury na osobę</p>${wybor("rund", [2, 3, 5], rund, "×")}
+    <br><button class="on" onclick="nowaGra()">Graj</button>`);
+}
+function zapamietaj() { gracze = [0, 1].map(i => $("g" + i).value.trim() || "Gracz " + (i + 1)); }
+function nowaGra() { zapamietaj(); punkty = [0, 0]; tura = 0; talia = tasuj([...KARTY]); przekaz(); }
+function przekaz() {
+  if (tura >= rund * 2) return final();
+  ekran(`<h2>${bez(gracze[0])}: ${punkty[0]} · ${bez(gracze[1])}: ${punkty[1]}</h2>
+    <p>Teraz opisuje</p><h2>${bez(gracze[tura % 2])}</h2><p>Zgaduje ${bez(gracze[1 - tura % 2])}</p>
+    <button class="on" onclick="runda()">Start</button>`);
+}
+function runda() {
+  wynik = { dobre: 0, zle: 0, pas: 0 };
+  koniecO = Date.now() + sekundy * 1000;
+  ekran(`<div class="czas" id="czas">${sekundy}</div><div class="karta" id="karta"></div>
+    <div class="rzad"><button onclick="odp('dobre')">✓ Zgadnięte</button><button onclick="odp('pas')">Pas</button><button onclick="odp('zle')">✗ Zakazane słowo</button></div>`);
+  nastepna();
+  zegar = setInterval(tik, 250);
+}
+function tik() {
+  const s = Math.ceil((koniecO - Date.now()) / 1000);
+  if (s <= 0) return koniecTury();
+  $("czas").textContent = s;
+}
+function nastepna() {
+  if (!talia.length) talia = tasuj(KARTY.filter(k => k !== karta));
+  karta = talia.pop();
+  $("karta").innerHTML = `<div class="haslo">${karta.h}</div>${karta.z.map(z => `<div class="zakaz">${z}</div>`).join("")}`;
+}
+function odp(rodzaj) {
+  if (Date.now() >= koniecO) return koniecTury();
+  wynik[rodzaj]++; nastepna();
+}
+function koniecTury() {
+  clearInterval(zegar);
+  const zdobyte = wynik.dobre - wynik.zle, kto = tura % 2;
+  punkty[kto] += zdobyte; tura++;
+  ekran(`<h2>Koniec czasu!</h2><p>Zgadnięte: ${wynik.dobre}<br>Zakazane słowa: ${wynik.zle}<br>Pasy: ${wynik.pas}</p>
+    <h2>${bez(gracze[kto])}: ${zdobyte >= 0 ? "+" : ""}${zdobyte} pkt</h2><button class="on" onclick="przekaz()">Dalej</button>`);
+}
+function final() {
+  const [a, b] = punkty;
+  ekran(`<h2>${a === b ? "Remis!" : "Wygrywa " + bez(gracze[a > b ? 0 : 1]) + "!"}</h2>
+    <p>${bez(gracze[0])}: ${a} pkt<br>${bez(gracze[1])}: ${b} pkt</p><button class="on" onclick="start()">Zagraj jeszcze raz</button>`);
+}
+start();
+</script>
+</body>
+</html>
