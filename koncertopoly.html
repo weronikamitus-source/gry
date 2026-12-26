@@ -153,14 +153,15 @@ const KARTY = [
 
 // ===== 3. KOD GRY =====
 const KOLORY = ["#ff6b8a", "#5ec8ff"];
-const online = !!firebaseConfig.databaseURL;
+const siec = !!firebaseConfig.databaseURL;
+let online = siec; // false = gra na jednym telefonie
 let stan = null, kod = null, ja = 0, pionek = "mikrofon", ref = null;
 const el = id => document.getElementById(id);
 const PLIKI = { "Patrick the Pan": "Patrick the pan" }; // gdy nazwa pliku różni się od nazwy na karcie
 const adres = (n, forma) => encodeURI(FOLDER + ((PLIKI[n] || n) + ".jpg").normalize(forma));
 const foto = n => `<img src="${adres(n, "NFC")}" alt="" onerror="if(this.dataset.drugi){this.remove()}else{this.dataset.drugi=1;this.src='${adres(n, "NFD")}'}">`;
 const inicjaly = n => n.split(" ").map(w => w[0].toUpperCase()).join("").slice(0, 2);
-if (online) firebase.initializeApp(firebaseConfig);
+if (siec) firebase.initializeApp(firebaseConfig);
 
 const nowyGracz = p => ({ pionek: p, poz: 0, kasa: KASA_NA_START, pauza: false, vip: 0, bs: 0 });
 const nowyStan = p => ({ gracze: [nowyGracz(p)], tura: 0, faza: "rzut", pola: {}, info: "Zaczyna Gracz 1", kostki: [1, 1] });
@@ -183,17 +184,20 @@ function lobby() {
   el("ekran").innerHTML = `<div class="panel"><h3>Wybierz pionek</h3>
     ${Object.entries(PIONKI).map(([n, e]) => `<button class="pionek ${n === pionek ? "wybrany" : ""}" onclick="pionek='${n}';lobby()" aria-label="${n}">${e}</button>`).join("")}
     <div>${pionek}</div></div>
-    ${online ? `<button class="btn glowny" onclick="stworz()">Stwórz pokój</button>
-      <p>albo dołącz:</p><input id="kod" inputmode="numeric" maxlength="5" placeholder="kod"> <button class="btn" onclick="dolacz()">Dołącz</button>`
-    : `<p>Tryb próbny: gracie na jednym telefonie.</p><button class="btn glowny" onclick="probna()">Graj</button>`}`;
+    ${siec ? `<h3>Dwa telefony</h3><button class="btn glowny" onclick="stworz()">Stwórz pokój</button>
+      <p>albo dołącz:</p><input id="kod" inputmode="numeric" maxlength="5" placeholder="kod"> <button class="btn" onclick="dolacz()">Dołącz</button>` : ""}
+    <h3>Jeden telefon</h3><button class="btn glowny" onclick="probna()">Graj na jednym telefonie</button>`;
 }
 function probna() {
+  online = false;
+  if (ref) ref.off();
   pokazane = null;
   stan = nowyStan(pionek);
   stan.gracze.push(nowyGracz(Object.keys(PIONKI).find(p => p !== pionek)));
   rysuj();
 }
 async function stworz() {
+  online = true;
   for (let i = 0; i < 5; i++) {
     const k = String(10000 + Math.floor(Math.random() * 90000));
     const r = firebase.database().ref("rooms/" + k);
@@ -205,6 +209,7 @@ async function stworz() {
   }
 }
 async function dolacz() {
+  online = true;
   const k = el("kod").value.replace(/\D/g, "");
   if (k.length !== 5) return alert("Kod ma 5 cyfr.");
   try {
@@ -515,7 +520,7 @@ function zamknij() { el("okno").classList.add("ukryty"); }
 // powrót do trwającej gry po zamknięciu aplikacji
 let zapis = null;
 try { zapis = JSON.parse(localStorage.getItem("koncertopoly")); } catch (e) {}
-if (online && zapis) { kod = zapis.kod; ja = zapis.ja; sluchaj(); }
+if (siec && zapis) { kod = zapis.kod; ja = zapis.ja; sluchaj(); }
 lobby();
 </script>
 </body>
